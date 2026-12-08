@@ -1,58 +1,150 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Multiverse.Games.DeepSeaExplorer
 {
+    public enum GameState
+    {
+        Ready,
+        Diving,
+        Paused,
+        Failed
+    }
+
     /// <summary>
-    /// Game Manager untuk Deep Sea Explorer (PIC: Kaishan).
-    /// Mengelola indikator kedalaman bawah laut, konsumsi oksigen & baterai sonar, serta bahaya tekanan laut.
+    /// Game Manager untuk Deep Sea Explorer.
+    /// Mengelola state game, statistik Hull/Oxygen/Battery, kedalaman, skor, pause, dan rekor PlayerPrefs.
     /// </summary>
     public class DeepSeaExplorerManager : MonoBehaviour
     {
+        private const string BestDepthKey = "DeepSeaExplorer.BestDepth";
+        private const string BestScoreKey = "DeepSeaExplorer.BestScore";
+
+        [Header("Referensi Kapal Selam")]
+        [SerializeField] private Transform submarineTransform;
+
         [Header("Statistik Kapal Selam")]
+        [SerializeField] private float maxHull = 100f;
         [SerializeField] private float maxOxygen = 100f;
-        [SerializeField] private float currentOxygen;
-        [SerializeField] private float oxygenDepletionRate = 2.5f;
-
         [SerializeField] private float maxBattery = 100f;
-        [SerializeField] private float currentBattery;
-        [SerializeField] private float batteryDepletionRate = 1.5f;
 
-        [SerializeField] private float depthMeters = 0f;
-        [SerializeField] private float descentSpeed = 3f;
+        [Header("Laju Konsumsi")]
+        [SerializeField] private float baseOxygenDepletionRate = 2.5f;
+        [SerializeField] private float depthOxygenPenaltyPer100m = 0.5f;
+        [SerializeField] private float batteryDepletionRate = 1.5f;
+        [SerializeField] private float sonarBatteryCost = 15f;
 
         [Header("UI Referensi")]
+        [SerializeField] private Slider hullSlider;
         [SerializeField] private Slider oxygenSlider;
         [SerializeField] private Slider batterySlider;
         [SerializeField] private Text depthText;
+        [SerializeField] private Text scoreText;
+        [SerializeField] private Text bestRecordText;
+        [SerializeField] private Text failureReasonText;
+        [SerializeField] private GameObject readyPanel;
+        [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject emergencyPanel;
 
-        private bool isMissionFailed = false;
-        public bool IsMissionFailed => isMissionFailed;
+        private float currentHull;
+        private float currentOxygen;
+        private float currentBattery;
+        private float startY;
+        private float depthMeters;
+        private float maxDepth;
+        private int treasureScore;
+
+        private int lastDisplayedDepth = -1;
+        private int lastDisplayedScore = -1;
+
+        public GameState CurrentState { get; private set; } = GameState.Ready;
+        public bool IsMissionFailed => CurrentState == GameState.Failed;
+        public bool IsDiving => CurrentState == GameState.Diving;
+
+        public float CurrentHull => currentHull;
+        public float MaxHull => maxHull;
+        public float HullRatio => maxHull > 0f ? currentHull / maxHull : 0f;
+
+        public float CurrentOxygen => currentOxygen;
+        public float MaxOxygen => maxOxygen;
+        public float OxygenRatio => maxOxygen > 0f ? currentOxygen / maxOxygen : 0f;
+
+        public float CurrentBattery => currentBattery;
+        public float MaxBattery => maxBattery;
+        public float BatteryRatio => maxBattery > 0f ? currentBattery / maxBattery : 0f;
+
+        public float DepthMeters => depthMeters;
+        public float MaxDepthMeters => maxDepth;
+        public int CurrentScore => Mathf.FloorToInt(maxDepth) + treasureScore;
+        public int BestDepth => PlayerPrefs.GetInt(BestDepthKey, 0);
+        public int BestScore => PlayerPrefs.GetInt(BestScoreKey, 0);
+
+        private void Awake()
+        {
+            if (submarineTransform == null)
+            {
+                SubmarineController sub = FindObjectOfType<SubmarineController>();
+                if (sub != null) submarineTransform = sub.transform;
+            }
+        }
 
         private void Start()
         {
+            ResetTimeAndAudio();
+
+            currentHull = maxHull;
             currentOxygen = maxOxygen;
             currentBattery = maxBattery;
-            depthMeters = 0f;
-            isMissionFailed = false;
 
-            UpdateUI();
-            if (emergencyPanel != null) emergencyPanel.SetActive(false);
+            startY = submarineTransform != null ? submarineTransform.position.y : 0f;
+            depthMeters = 0f;
+            maxDepth = 0f;
+            treasureScore = 0;
+
+            lastDisplayedDepth = -1;
+            lastDisplayedScore = -1;
+            CurrentState = GameState.Ready;
+
+            SetPanelActive(readyPanel, true);
+            SetPanelActive(pausePanel, false);
+            SetPanelActive(emergencyPanel, false);
+
+            UpdateVitalsUI();
+            UpdateDepthAndScoreUI();
         }
 
         private void Update()
         {
-            if (isMissionFailed) return;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (CurrentState == GameState.Diving)
+                {
+                    PauseGame();
+                    return;
+                }
+                if (CurrentState == GameState.Paused)
+                {
+                    ResumeGame();
+                    return;
+                }
+            }
 
-            // Penurunan bertahap oksigen dan baterai
-            currentOxygen = Mathf.Max(0f, currentOxygen - (oxygenDepletionRate * Time.deltaTime));
-            currentBattery = Mathf.Max(0f, currentBattery - (batteryDepletionRate * Time.deltaTime));
+            if (CurrentState == GameState.Failed)
+            {
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.R))
+                {
+                    RestartGame();
+                }
+                return;
+            }
 
-            // Pertambahan kedalaman kapal selam
-            depthMeters += descentSpeed * Time.deltaTime;
+            if (CurrentState != GameState.Diving) return;
 
-            UpdateUI();
+            UpdateDepth();
+            DepleteVitals(Time.deltaTime);
+            UpdateVitalsUI();
+            UpdateDepthAndScoreUI();
 
             if (currentOxygen <= 0f)
             {
@@ -60,47 +152,187 @@ namespace Multiverse.Games.DeepSeaExplorer
             }
         }
 
+        private void OnDestroy()
+        {
+            ResetTimeAndAudio();
+        }
+
+        public void StartDive()
+        {
+            if (CurrentState != GameState.Ready) return;
+
+            CurrentState = GameState.Diving;
+            SetPanelActive(readyPanel, false);
+        }
+
+        public void PauseGame()
+        {
+            if (CurrentState != GameState.Diving) return;
+
+            CurrentState = GameState.Paused;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+            SetPanelActive(pausePanel, true);
+        }
+
+        public void ResumeGame()
+        {
+            if (CurrentState != GameState.Paused) return;
+
+            ResetTimeAndAudio();
+            CurrentState = GameState.Diving;
+            SetPanelActive(pausePanel, false);
+        }
+
+        public void RestartGame()
+        {
+            ResetTimeAndAudio();
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public bool TryUseSonar()
+        {
+            if (CurrentState != GameState.Diving || currentBattery < sonarBatteryCost) return false;
+
+            currentBattery = Mathf.Max(0f, currentBattery - sonarBatteryCost);
+            UpdateVitalsUI();
+            return true;
+        }
+
         public void CollectOxygenTank(float amount)
         {
-            if (isMissionFailed) return;
-            currentOxygen = Mathf.Min(maxOxygen, currentOxygen + amount);
-            Debug.Log($"[DeepSeaExplorer] Oksigen dipulihkan +{amount}!");
-            UpdateUI();
+            if (CurrentState != GameState.Diving) return;
+
+            currentOxygen = Mathf.Min(maxOxygen, currentOxygen + Mathf.Max(0f, amount));
+            UpdateVitalsUI();
         }
 
         public void CollectBatteryPack(float amount)
         {
-            if (isMissionFailed) return;
-            currentBattery = Mathf.Min(maxBattery, currentBattery + amount);
-            Debug.Log($"[DeepSeaExplorer] Baterai sonar terisi +{amount}!");
-            UpdateUI();
+            if (CurrentState != GameState.Diving) return;
+
+            currentBattery = Mathf.Min(maxBattery, currentBattery + Mathf.Max(0f, amount));
+            UpdateVitalsUI();
         }
 
-        public void HitObstacle(float damage)
+        public void CollectRepairKit(float amount)
         {
-            if (isMissionFailed) return;
-            currentOxygen = Mathf.Max(0f, currentOxygen - damage);
-            Debug.Log($"[DeepSeaExplorer] Lambung kapal retak! Kerusakan: {damage}");
-            UpdateUI();
+            if (CurrentState != GameState.Diving) return;
 
-            if (currentOxygen <= 0f)
+            currentHull = Mathf.Min(maxHull, currentHull + Mathf.Max(0f, amount));
+            UpdateVitalsUI();
+        }
+
+        public void AddTreasure(int points)
+        {
+            if (CurrentState != GameState.Diving) return;
+
+            treasureScore += Mathf.Max(0, points);
+            UpdateDepthAndScoreUI();
+        }
+
+        public void TakeHullDamage(float damage)
+        {
+            if (CurrentState != GameState.Diving) return;
+
+            currentHull = Mathf.Max(0f, currentHull - Mathf.Max(0f, damage));
+            UpdateVitalsUI();
+
+            if (currentHull <= 0f)
             {
-                TriggerMissionFailed("Lambung kapal hancur terbentur karang.");
+                TriggerMissionFailed("Lambung kapal hancur akibat benturan.");
             }
         }
 
-        private void UpdateUI()
+        public void HitObstacle(float damage) => TakeHullDamage(damage);
+
+        private void UpdateDepth()
         {
-            if (oxygenSlider != null) oxygenSlider.value = currentOxygen / maxOxygen;
-            if (batterySlider != null) batterySlider.value = currentBattery / maxBattery;
-            if (depthText != null) depthText.text = $"Depth: {Mathf.FloorToInt(depthMeters)}m";
+            if (submarineTransform == null) return;
+
+            depthMeters = Mathf.Max(0f, startY - submarineTransform.position.y);
+            if (depthMeters > maxDepth)
+            {
+                maxDepth = depthMeters;
+            }
+        }
+
+        private void DepleteVitals(float deltaTime)
+        {
+            float oxygenRate = baseOxygenDepletionRate + (depthMeters / 100f) * depthOxygenPenaltyPer100m;
+            currentOxygen = Mathf.Max(0f, currentOxygen - oxygenRate * deltaTime);
+            currentBattery = Mathf.Max(0f, currentBattery - batteryDepletionRate * deltaTime);
+        }
+
+        private void UpdateVitalsUI()
+        {
+            if (hullSlider != null) hullSlider.value = HullRatio;
+            if (oxygenSlider != null) oxygenSlider.value = OxygenRatio;
+            if (batterySlider != null) batterySlider.value = BatteryRatio;
+        }
+
+        private void UpdateDepthAndScoreUI()
+        {
+            int depthInt = Mathf.FloorToInt(depthMeters);
+            if (depthInt != lastDisplayedDepth)
+            {
+                lastDisplayedDepth = depthInt;
+                if (depthText != null) depthText.text = $"Depth: {depthInt}m";
+            }
+
+            int scoreInt = CurrentScore;
+            if (scoreInt != lastDisplayedScore)
+            {
+                lastDisplayedScore = scoreInt;
+                if (scoreText != null) scoreText.text = $"Score: {scoreInt}";
+            }
         }
 
         private void TriggerMissionFailed(string reason)
         {
-            isMissionFailed = true;
-            Debug.Log($"[DeepSeaExplorer] Mission Failed! Alasan: {reason}");
-            if (emergencyPanel != null) emergencyPanel.SetActive(true);
+            if (CurrentState == GameState.Failed) return;
+
+            ResetTimeAndAudio();
+            CurrentState = GameState.Failed;
+            SaveRecords();
+
+            SetPanelActive(pausePanel, false);
+            SetPanelActive(emergencyPanel, true);
+
+            if (failureReasonText != null) failureReasonText.text = reason;
+            if (bestRecordText != null) bestRecordText.text = $"Best Depth: {BestDepth}m | Best Score: {BestScore}";
+        }
+
+        private void SaveRecords()
+        {
+            int achievedDepth = Mathf.FloorToInt(maxDepth);
+            int achievedScore = CurrentScore;
+            bool dirty = false;
+
+            if (achievedDepth > BestDepth)
+            {
+                PlayerPrefs.SetInt(BestDepthKey, achievedDepth);
+                dirty = true;
+            }
+
+            if (achievedScore > BestScore)
+            {
+                PlayerPrefs.SetInt(BestScoreKey, achievedScore);
+                dirty = true;
+            }
+
+            if (dirty) PlayerPrefs.Save();
+        }
+
+        private static void ResetTimeAndAudio()
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+
+        private static void SetPanelActive(GameObject panel, bool active)
+        {
+            if (panel != null) panel.SetActive(active);
         }
     }
 }
