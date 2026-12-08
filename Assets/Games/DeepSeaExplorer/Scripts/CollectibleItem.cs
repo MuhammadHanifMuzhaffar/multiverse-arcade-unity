@@ -69,6 +69,7 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (manager == null || manager.CurrentState != GameState.Diving) return;
 
             ApplyEffect();
+            DeepSeaAudioManager.Instance?.PlayCollect();
             gameObject.SetActive(false);
         }
 

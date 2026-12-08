@@ -23,14 +23,18 @@ namespace Multiverse.Games.DeepSeaExplorer
             sharedBlock.Clear();
             sharedBlock.SetColor(ColorId, color);
             sharedBlock.SetColor(BaseColorId, color);
-            sharedBlock.SetColor(EmissionColorId, color * 1.5f);
+            sharedBlock.SetColor(EmissionColorId, color * 2f);
 
             for (int i = 0; i < renderers.Length; i++)
             {
-                if (renderers[i] != null)
+                Renderer r = renderers[i];
+                if (r == null) continue;
+
+                if (r.sharedMaterial != null && !r.sharedMaterial.IsKeywordEnabled("_EMISSION"))
                 {
-                    renderers[i].SetPropertyBlock(sharedBlock);
+                    r.material.EnableKeyword("_EMISSION");
                 }
+                r.SetPropertyBlock(sharedBlock);
             }
         }
 
@@ -63,6 +67,7 @@ namespace Multiverse.Games.DeepSeaExplorer
         [SerializeField] private Light spotLight;
         [SerializeField] private Transform visualRoot;
         [SerializeField] private ParticleSystem sonarPulseVfx;
+        [SerializeField] private SonarPulse sonarPulsePrefab;
 
         [Header("Pergerakan 2.5D (X-Y)")]
         [SerializeField] private float moveSpeed = 4f;
@@ -74,7 +79,7 @@ namespace Multiverse.Games.DeepSeaExplorer
         [SerializeField] private float tiltAngle = 15f;
 
         [Header("Sonar")]
-        [SerializeField] private float sonarRadius = 18f;
+        [SerializeField] private float sonarRadius = 25f;
         [SerializeField] private float sonarHighlightDuration = 2.5f;
         [SerializeField] private LayerMask sonarLayerMask = ~0;
         [SerializeField] private string[] sonarFallbackTags = { "Collectible", "Item", "Hazard", "Obstacle" };
@@ -182,6 +187,7 @@ namespace Multiverse.Games.DeepSeaExplorer
 
             invulnerabilityTimer = invulnerabilityDuration;
             blinkTimer = 0f;
+            DeepSeaAudioManager.Instance?.PlayHit();
             manager.TakeHullDamage(damage);
             return true;
         }
@@ -237,9 +243,21 @@ namespace Multiverse.Games.DeepSeaExplorer
 
         private void TriggerSonarPing()
         {
+            DeepSeaAudioManager.Instance?.PlaySonar();
+
             if (sonarPulseVfx != null)
             {
                 sonarPulseVfx.Play();
+            }
+
+            if (sonarPulsePrefab != null)
+            {
+                SonarPulse pulse = Instantiate(sonarPulsePrefab, transform.position, Quaternion.identity);
+                pulse.Play(sonarRadius);
+            }
+            else
+            {
+                SonarPulse.Spawn(transform.position, sonarRadius);
             }
 
             int hitCount = Physics.OverlapSphereNonAlloc(transform.position, sonarRadius, sonarHits, sonarLayerMask);

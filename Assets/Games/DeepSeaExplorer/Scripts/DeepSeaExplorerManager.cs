@@ -57,6 +57,8 @@ namespace Multiverse.Games.DeepSeaExplorer
 
         private int lastDisplayedDepth = -1;
         private int lastDisplayedScore = -1;
+        private int cachedBestDepth;
+        private int cachedBestScore;
 
         public GameState CurrentState { get; private set; } = GameState.Ready;
         public bool IsMissionFailed => CurrentState == GameState.Failed;
@@ -104,6 +106,8 @@ namespace Multiverse.Games.DeepSeaExplorer
 
             lastDisplayedDepth = -1;
             lastDisplayedScore = -1;
+            cachedBestDepth = BestDepth;
+            cachedBestScore = BestScore;
             CurrentState = GameState.Ready;
 
             SetPanelActive(readyPanel, true);
@@ -112,6 +116,7 @@ namespace Multiverse.Games.DeepSeaExplorer
 
             UpdateVitalsUI();
             UpdateDepthAndScoreUI();
+            UpdateBestRecordText();
         }
 
         private void Update()
@@ -229,6 +234,7 @@ namespace Multiverse.Games.DeepSeaExplorer
 
             treasureScore += Mathf.Max(0, points);
             UpdateDepthAndScoreUI();
+            SaveRecordsIfBeaten();
         }
 
         public void TakeHullDamage(float damage)
@@ -254,6 +260,7 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (depthMeters > maxDepth)
             {
                 maxDepth = depthMeters;
+                SaveRecordsIfBeaten();
             }
         }
 
@@ -294,34 +301,49 @@ namespace Multiverse.Games.DeepSeaExplorer
 
             ResetTimeAndAudio();
             CurrentState = GameState.Failed;
-            SaveRecords();
+            DeepSeaAudioManager.Instance?.PlayGameOver();
+            SaveRecordsIfBeaten();
 
             SetPanelActive(pausePanel, false);
             SetPanelActive(emergencyPanel, true);
 
             if (failureReasonText != null) failureReasonText.text = reason;
-            if (bestRecordText != null) bestRecordText.text = $"Best Depth: {BestDepth}m | Best Score: {BestScore}";
+            UpdateBestRecordText();
         }
 
-        private void SaveRecords()
+        private void SaveRecordsIfBeaten()
         {
             int achievedDepth = Mathf.FloorToInt(maxDepth);
             int achievedScore = CurrentScore;
             bool dirty = false;
 
-            if (achievedDepth > BestDepth)
+            if (achievedDepth > cachedBestDepth)
             {
-                PlayerPrefs.SetInt(BestDepthKey, achievedDepth);
+                cachedBestDepth = achievedDepth;
+                PlayerPrefs.SetInt(BestDepthKey, cachedBestDepth);
                 dirty = true;
             }
 
-            if (achievedScore > BestScore)
+            if (achievedScore > cachedBestScore)
             {
-                PlayerPrefs.SetInt(BestScoreKey, achievedScore);
+                cachedBestScore = achievedScore;
+                PlayerPrefs.SetInt(BestScoreKey, cachedBestScore);
                 dirty = true;
             }
 
-            if (dirty) PlayerPrefs.Save();
+            if (dirty)
+            {
+                PlayerPrefs.Save();
+                UpdateBestRecordText();
+            }
+        }
+
+        private void UpdateBestRecordText()
+        {
+            if (bestRecordText != null)
+            {
+                bestRecordText.text = $"BEST: {cachedBestDepth}m | {cachedBestScore}";
+            }
         }
 
         private static void ResetTimeAndAudio()

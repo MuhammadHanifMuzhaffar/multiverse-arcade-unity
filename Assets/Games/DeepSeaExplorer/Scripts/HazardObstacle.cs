@@ -113,6 +113,7 @@ namespace Multiverse.Games.DeepSeaExplorer
                 DeepSeaExplorerManager manager = FindObjectOfType<DeepSeaExplorerManager>();
                 if (manager != null && manager.CurrentState == GameState.Diving)
                 {
+                    DeepSeaAudioManager.Instance?.PlayHit();
                     manager.TakeHullDamage(damage);
                     if (hazardType == HazardType.SeaMine && deactivateMineOnHit)
                     {
