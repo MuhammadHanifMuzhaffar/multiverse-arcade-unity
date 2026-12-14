@@ -63,6 +63,8 @@ namespace Multiverse.Games.SkyGlider
             // Baca rekor tersimpan memakai key ber-prefix "SkyGlider." agar tidak bentrok dengan game lain
             savedBestAltitude = PlayerPrefs.GetInt(BestAltitudeKey, 0);
 
+            if (savedBestAltitude > 0) Multiverse.Hub.MultiverseScores.Submit("SkyGlider", savedBestAltitude);
+
             currentState = GameState.Ready;
             if (glider != null) glider.SetControlsEnabled(true);
 
@@ -239,6 +241,7 @@ namespace Multiverse.Games.SkyGlider
                 // Simpan permanen ke PlayerPrefs lokal perangkat
                 PlayerPrefs.SetInt(BestAltitudeKey, savedBestAltitude);
                 PlayerPrefs.Save();
+                Multiverse.Hub.MultiverseScores.Submit("SkyGlider", savedBestAltitude);
             }
 
             RefreshHudTexts(force: true);

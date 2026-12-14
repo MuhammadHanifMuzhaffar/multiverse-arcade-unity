@@ -2,7 +2,8 @@
     "name": "Multiverse.Games.SkyGlider",
     "rootNamespace": "Multiverse.Games.SkyGlider",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Multiverse.Hub"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
