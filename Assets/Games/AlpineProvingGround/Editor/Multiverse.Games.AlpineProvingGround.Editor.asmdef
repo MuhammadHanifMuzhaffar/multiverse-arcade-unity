@@ -1,0 +1,21 @@
+{
+    "name": "Multiverse.Games.AlpineProvingGround.Editor",
+    "rootNamespace": "Multiverse.Games.AlpineProvingGround.EditorTools",
+    "references": [
+        "Multiverse.Games.AlpineProvingGround",
+        "Multiverse.Hub",
+        "Multiverse.EditorTools",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -32,7 +32,7 @@ namespace Multiverse.Hub
         // Urutan = urutan index di Build Settings setelah MainMenu (index 0).
         public static readonly GameEntry[] Games =
         {
-            new GameEntry("CyberNeonDodger", "Cyber Neon Dodger", "Novendra (Venator)"),
+            new GameEntry("AlpineProvingGround", "Alpine Proving Ground", "Novendra (Venator)"),
             new GameEntry("DragonHunter", "Dragon Hunter", "Muhammad Hanif (Velmiree)"),
             new GameEntry("CozyFruitCatcher", "Cozy Fruit Catcher", "Azizah"),
             new GameEntry("DeepSeaExplorer", "Deep Sea Explorer", "Kaishan"),

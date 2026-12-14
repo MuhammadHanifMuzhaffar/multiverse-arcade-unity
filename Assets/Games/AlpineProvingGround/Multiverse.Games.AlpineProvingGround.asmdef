@@ -1,0 +1,17 @@
+{
+    "name": "Multiverse.Games.AlpineProvingGround",
+    "rootNamespace": "Multiverse.Games.AlpineProvingGround",
+    "references": [
+        "UnityEngine.UI",
+        "Multiverse.Hub"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
