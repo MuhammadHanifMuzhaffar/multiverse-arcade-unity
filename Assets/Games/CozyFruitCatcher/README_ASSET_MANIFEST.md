@@ -2,7 +2,7 @@
 
 PIC Azizah. Lokasi manifest di proyek: Assets/Games/CozyFruitCatcher/README_ASSET_MANIFEST.md.
 
-Aset orisinal dibuat khusus untuk Cozy Fruit Catcher dan boleh digunakan serta dimodifikasi dalam proyek kelas. Musik dan font berasal dari sumber publik. PIC atau Integrator perlu membandingkannya dengan inventaris cabang game lain sebelum merge. Salinan proyek yang diperiksa hanya memuat kerangka.
+Aset orisinal dibuat khusus untuk Cozy Fruit Catcher dan boleh digunakan serta dimodifikasi dalam proyek kelas. Musik dan font berasal dari sumber publik. PIC atau Integrator perlu membandingkannya dengan inventaris cabang game lain sebelum merge. Seluruh aset di atas sudah terpasang di proyek dan terverifikasi terisolasi di Assets/Games/CozyFruitCatcher/.
 
 | Berkas di folder game | Jenis / penggunaan | Kreator dan sumber | Lisensi / catatan |
 | --- | --- | --- | --- |

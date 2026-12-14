@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Multiverse.Hub;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -10,6 +11,7 @@ namespace Multiverse.Games.CozyFruitCatcher
     {
         private enum RoundState { Ready, Playing, Paused, GameOver }
 
+        private const string GameFolder = "CozyFruitCatcher";
         private const string BestScoreKey = "CozyFruitCatcher.BestScore";
         private const string MusicVolumeKey = "CozyFruitCatcher.MusicVolume";
         private const string SfxVolumeKey = "CozyFruitCatcher.SfxVolume";
@@ -75,9 +77,9 @@ namespace Multiverse.Games.CozyFruitCatcher
         private float musicVolume = 1f, sfxVolume = 1f;
 
         public bool IsGameOver => state == RoundState.GameOver;
+        public bool IsPlaying => state == RoundState.Playing;
         internal BoxCollider2D Mouth => mouth;
         internal BoxCollider2D MissZone => missZone;
-        internal bool IsPlaying => state == RoundState.Playing;
 
         private void Start()
         {
@@ -159,6 +161,16 @@ namespace Multiverse.Games.CozyFruitCatcher
             comboStreak = 0;
             peakCombo = 0;
             best = PlayerPrefs.GetInt(BestScoreKey, 0);
+            int hubBest = Mathf.RoundToInt(MultiverseScores.Load(GameFolder, 0f));
+            if (hubBest > best)
+            {
+                best = hubBest;
+                PlayerPrefs.SetInt(BestScoreKey, best);
+            }
+            else if (best > hubBest)
+            {
+                SyncHubBestScore();
+            }
             recordBeaten = false;
             readyRemaining = 1.35f;
             elapsed = 0f;
@@ -613,6 +625,7 @@ namespace Multiverse.Games.CozyFruitCatcher
             isDraggingBasket = false;
             basketVelocity = 0f;
             ClearItems();
+            SyncHubBestScore();
             PlayerPrefs.Save();
             resultScore.text = $"Skor {score}";
             resultCombo.text = $"Kombo tertinggi {peakCombo}";
@@ -640,7 +653,14 @@ namespace Multiverse.Games.CozyFruitCatcher
             music.Stop();
             catchAudio.Stop();
             eventAudio.Stop();
+            SyncHubBestScore();
             PlayerPrefs.Save();
+        }
+
+        private void SyncHubBestScore()
+        {
+            if (best <= 0) return;
+            MultiverseScores.Submit(GameFolder, best);
         }
 
         private static void RestoreGlobals()
@@ -655,6 +675,7 @@ namespace Multiverse.Games.CozyFruitCatcher
         {
             if (!readyToPlay) return;
             RestoreGlobals();
+            SyncHubBestScore();
             PlayerPrefs.Save();
         }
     }
