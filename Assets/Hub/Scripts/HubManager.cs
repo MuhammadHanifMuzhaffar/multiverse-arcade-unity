@@ -11,7 +11,7 @@ namespace Multiverse.Hub
     public class HubManager : MonoBehaviour
     {
         [Header("Konfigurasi Nama Scene Resmi")]
-        [SerializeField] private string sceneCyberNeonDodger = SceneCatalog.Games[0].SceneName;
+        [SerializeField] private string sceneAlpineProvingGround = SceneCatalog.Games[0].SceneName;
         [SerializeField] private string sceneDragonHunter = SceneCatalog.Games[1].SceneName;
         [SerializeField] private string sceneCozyFruitCatcher = SceneCatalog.Games[2].SceneName;
         [SerializeField] private string sceneDeepSeaExplorer = SceneCatalog.Games[3].SceneName;
@@ -29,7 +29,7 @@ namespace Multiverse.Hub
             Cursor.visible = true;
         }
 
-        public void LoadCyberNeonDodger() => LoadSceneByName(sceneCyberNeonDodger);
+        public void LoadAlpineProvingGround() => LoadSceneByName(sceneAlpineProvingGround);
         public void LoadDragonHunter() => LoadSceneByName(sceneDragonHunter);
         public void LoadCozyFruitCatcher() => LoadSceneByName(sceneCozyFruitCatcher);
         public void LoadDeepSeaExplorer() => LoadSceneByName(sceneDeepSeaExplorer);

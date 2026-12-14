@@ -4,7 +4,7 @@
     "references": [
         "UnityEngine.UI",
         "Multiverse.Hub",
-        "Multiverse.Games.CyberNeonDodger",
+        "Multiverse.Games.AlpineProvingGround",
         "Multiverse.Games.DragonHunter",
         "Multiverse.Games.CozyFruitCatcher",
         "Multiverse.Games.DeepSeaExplorer",
