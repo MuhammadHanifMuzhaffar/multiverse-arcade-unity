@@ -2,7 +2,7 @@
 using System;
 using System.IO;
 using Multiverse.Games.CozyFruitCatcher;
-using Multiverse.Games.CyberNeonDodger;
+using Multiverse.Games.AlpineProvingGround;
 using Multiverse.Games.DeepSeaExplorer;
 using Multiverse.Games.DragonHunter;
 using Multiverse.Games.SkyGlider;
@@ -44,7 +44,7 @@ namespace Multiverse.EditorTools
         {
             switch (folder)
             {
-                case "CyberNeonDodger": return new Theme("#0A0C11", "#141922", "#1D2430", "#E6F4F2", "#19E3D1", false);
+                case "AlpineProvingGround": return new Theme("#5C768D", "#282D33", "#383F48", "#ECEFF4", "#E85D04", false);
                 case "DragonHunter":    return new Theme("#17110F", "#241915", "#33231D", "#F0E6DF", "#D9552B", false);
                 case "CozyFruitCatcher":return new Theme("#F7EFE4", "#EADCCB", "#E0CDB7", "#3B2F2A", "#E07B72", true);
                 case "DeepSeaExplorer": return new Theme("#07202B", "#0E3342", "#14465A", "#DCEEEA", "#3FB6A8", false);
@@ -181,7 +181,7 @@ namespace Multiverse.EditorTools
 
             UnityAction[] actions =
             {
-                hub.LoadCyberNeonDodger, hub.LoadDragonHunter, hub.LoadCozyFruitCatcher,
+                hub.LoadAlpineProvingGround, hub.LoadDragonHunter, hub.LoadCozyFruitCatcher,
                 hub.LoadDeepSeaExplorer, hub.LoadSkyGlider
             };
 
@@ -230,7 +230,7 @@ namespace Multiverse.EditorTools
         {
             switch (folder)
             {
-                case "CyberNeonDodger": return typeof(CyberNeonDodgerManager);
+                case "AlpineProvingGround": return typeof(AlpineProvingGroundManager);
                 case "DragonHunter": return typeof(DragonHunterManager);
                 case "CozyFruitCatcher": return typeof(FruitCatcherManager);
                 case "DeepSeaExplorer": return typeof(DeepSeaExplorerManager);

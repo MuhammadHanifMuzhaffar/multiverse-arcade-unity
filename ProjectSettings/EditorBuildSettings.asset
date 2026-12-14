@@ -9,8 +9,8 @@ EditorBuildSettings:
     path: Assets/Hub/Scenes/MainMenu.unity
     guid: 1a71ecc2214696b41907e8a64d11ab6c
   - enabled: 1
-    path: Assets/Games/CyberNeonDodger/Scenes/CyberNeonDodger_Main.unity
-    guid: 60560284ca11f424f892a8c4b7433cc7
+    path: Assets/Games/AlpineProvingGround/Scenes/AlpineProvingGround_Main.unity
+    guid: 78454eb542063f04da079b8619307ed8
   - enabled: 1
     path: Assets/Games/DragonHunter/Scenes/DragonHunter_Main.unity
     guid: 4085ab1c3593b06448fa6030d861461f

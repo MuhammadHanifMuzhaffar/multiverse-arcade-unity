@@ -1,7 +1,9 @@
 {
     "name": "Multiverse.Hub",
     "rootNamespace": "Multiverse.Hub",
-    "references": [],
+    "references": [
+        "UnityEngine.UI"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
