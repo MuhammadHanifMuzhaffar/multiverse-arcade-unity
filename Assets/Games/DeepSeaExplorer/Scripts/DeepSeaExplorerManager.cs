@@ -81,6 +81,8 @@ namespace Multiverse.Games.DeepSeaExplorer
         public int CurrentScore => Mathf.FloorToInt(maxDepth) + treasureScore;
         public int BestDepth => PlayerPrefs.GetInt(BestDepthKey, 0);
         public int BestScore => PlayerPrefs.GetInt(BestScoreKey, 0);
+        public Slider OxygenSlider => oxygenSlider;
+        public Slider BatterySlider => batterySlider;
 
         private void Awake()
         {

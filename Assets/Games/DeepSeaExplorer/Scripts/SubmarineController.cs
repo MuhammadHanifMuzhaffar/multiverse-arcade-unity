@@ -3,62 +3,14 @@ using UnityEngine;
 
 namespace Multiverse.Games.DeepSeaExplorer
 {
-    public interface ISonarHighlightable
-    {
-        void TriggerSonarHighlight(float duration);
-    }
-
-    internal static class SonarVisualUtility
-    {
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
-        private static MaterialPropertyBlock sharedBlock;
-
-        public static void ApplyHighlight(Renderer[] renderers, Color color)
-        {
-            if (renderers == null) return;
-            sharedBlock ??= new MaterialPropertyBlock();
-
-            sharedBlock.Clear();
-            sharedBlock.SetColor(ColorId, color);
-            sharedBlock.SetColor(BaseColorId, color);
-            sharedBlock.SetColor(EmissionColorId, color * 2f);
-
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                Renderer r = renderers[i];
-                if (r == null) continue;
-
-                if (r.sharedMaterial != null && !r.sharedMaterial.IsKeywordEnabled("_EMISSION"))
-                {
-                    r.material.EnableKeyword("_EMISSION");
-                }
-                r.SetPropertyBlock(sharedBlock);
-            }
-        }
-
-        public static void ClearHighlight(Renderer[] renderers)
-        {
-            if (renderers == null) return;
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                if (renderers[i] != null)
-                {
-                    renderers[i].SetPropertyBlock(null);
-                }
-            }
-        }
-    }
-
     /// <summary>
     /// Mengontrol pergerakan 2.5D kapal selam, sonar ping, lampu sorot baterai, dan invulnerability.
     /// </summary>
     public class SubmarineController : MonoBehaviour
     {
-        private struct FallbackHighlight
+        private struct HighlightEntry
         {
-            public Renderer[] Renderers;
+            public Material[] OriginalMaterials;
             public float RemainingTime;
         }
 
@@ -83,7 +35,8 @@ namespace Multiverse.Games.DeepSeaExplorer
         [SerializeField] private float sonarHighlightDuration = 2.5f;
         [SerializeField] private LayerMask sonarLayerMask = ~0;
         [SerializeField] private string[] sonarFallbackTags = { "Collectible", "Item", "Hazard", "Obstacle" };
-        [SerializeField] private Color fallbackSonarColor = Color.cyan;
+        [SerializeField] private Color hazardHighlightColor = new Color(1f, 0.28f, 0.1f, 1f);
+        [SerializeField] private Color collectibleHighlightColor = new Color(0.1f, 0.95f, 1f, 1f);
 
         [Header("Lampu Sorot Baterai")]
         [SerializeField] private float minPoweredIntensity = 1.5f;
@@ -96,7 +49,11 @@ namespace Multiverse.Games.DeepSeaExplorer
         [SerializeField] private float blinkInterval = 0.1f;
 
         private readonly Collider[] sonarHits = new Collider[64];
-        private readonly List<FallbackHighlight> activeFallbackHighlights = new List<FallbackHighlight>();
+        private readonly Dictionary<Renderer, HighlightEntry> activeHighlights = new Dictionary<Renderer, HighlightEntry>();
+        private readonly List<Renderer> highlightedRenderers = new List<Renderer>();
+
+        private Material hazardHighlightMaterial;
+        private Material collectibleHighlightMaterial;
 
         private Vector2 velocity;
         private float startY;
@@ -104,6 +61,7 @@ namespace Multiverse.Games.DeepSeaExplorer
         private float fullLightRange = 18f;
         private float invulnerabilityTimer;
         private float blinkTimer;
+        private bool isBlinkVisible = true;
         private Renderer[] hullRenderers;
 
         public bool IsInvulnerable => invulnerabilityTimer > 0f;
@@ -126,9 +84,10 @@ namespace Multiverse.Games.DeepSeaExplorer
                 if (spotLight.range > 0f) fullLightRange = spotLight.range;
             }
 
-            hullRenderers = visualRoot != null
-                ? visualRoot.GetComponentsInChildren<Renderer>()
-                : GetComponentsInChildren<Renderer>();
+            hullRenderers = (visualRoot != null ? visualRoot : transform).GetComponentsInChildren<Renderer>();
+
+            hazardHighlightMaterial = CreateHighlightMaterial(hazardHighlightColor);
+            collectibleHighlightMaterial = CreateHighlightMaterial(collectibleHighlightColor);
         }
 
         private void Start()
@@ -141,7 +100,7 @@ namespace Multiverse.Games.DeepSeaExplorer
         {
             if (manager == null) return;
 
-            UpdateFallbackHighlights(Time.deltaTime);
+            UpdateHighlights(Time.deltaTime);
             UpdateInvulnerability(Time.deltaTime);
             UpdateSpotLight();
 
@@ -175,7 +134,14 @@ namespace Multiverse.Games.DeepSeaExplorer
         private void OnDisable()
         {
             SetHullRenderersVisible(true);
-            ClearAllFallbackHighlights();
+            ClearAllHighlights();
+        }
+
+        private void OnDestroy()
+        {
+            ClearAllHighlights();
+            if (hazardHighlightMaterial != null) Destroy(hazardHighlightMaterial);
+            if (collectibleHighlightMaterial != null) Destroy(collectibleHighlightMaterial);
         }
 
         public bool TryApplyDamage(float damage)
@@ -187,7 +153,9 @@ namespace Multiverse.Games.DeepSeaExplorer
 
             invulnerabilityTimer = invulnerabilityDuration;
             blinkTimer = 0f;
+            isBlinkVisible = true;
             DeepSeaAudioManager.Instance?.PlayHit();
+            DeepSeaHudFeedback.Instance?.TriggerDamageVignette();
             manager.TakeHullDamage(damage);
             return true;
         }
@@ -266,16 +234,25 @@ namespace Multiverse.Games.DeepSeaExplorer
                 Collider col = sonarHits[i];
                 if (col == null || col.transform.IsChildOf(transform)) continue;
 
-                ISonarHighlightable target = col.GetComponentInParent<ISonarHighlightable>();
-                if (target != null)
+                HazardObstacle hazard = col.GetComponentInParent<HazardObstacle>();
+                if (hazard != null)
                 {
-                    target.TriggerSonarHighlight(sonarHighlightDuration);
+                    HighlightObject(hazard.gameObject, hazardHighlightMaterial);
+                    hazard.TriggerSonarHighlight(sonarHighlightDuration);
+                    continue;
+                }
+
+                CollectibleItem collectible = col.GetComponentInParent<CollectibleItem>();
+                if (collectible != null)
+                {
+                    HighlightObject(collectible.gameObject, collectibleHighlightMaterial);
+                    collectible.TriggerSonarHighlight(sonarHighlightDuration);
                     continue;
                 }
 
                 if (MatchesFallbackSonarFilter(col.gameObject))
                 {
-                    HighlightFallbackObject(col.gameObject);
+                    HighlightObject(col.gameObject, collectibleHighlightMaterial);
                 }
             }
         }
@@ -299,44 +276,95 @@ namespace Multiverse.Games.DeepSeaExplorer
             return false;
         }
 
-        private void HighlightFallbackObject(GameObject obj)
+        private void HighlightObject(GameObject target, Material highlightMaterial)
         {
-            Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
-            if (renderers == null || renderers.Length == 0) return;
+            if (target == null || highlightMaterial == null) return;
 
-            SonarVisualUtility.ApplyHighlight(renderers, fallbackSonarColor);
-            activeFallbackHighlights.Add(new FallbackHighlight
+            Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
             {
-                Renderers = renderers,
-                RemainingTime = sonarHighlightDuration
-            });
-        }
+                Renderer r = renderers[i];
+                if (r == null) continue;
 
-        private void UpdateFallbackHighlights(float deltaTime)
-        {
-            for (int i = activeFallbackHighlights.Count - 1; i >= 0; i--)
-            {
-                FallbackHighlight entry = activeFallbackHighlights[i];
-                entry.RemainingTime -= deltaTime;
-                if (entry.RemainingTime <= 0f)
+                if (!activeHighlights.TryGetValue(r, out HighlightEntry entry))
                 {
-                    SonarVisualUtility.ClearHighlight(entry.Renderers);
-                    activeFallbackHighlights.RemoveAt(i);
+                    Material[] originalMaterials = r.sharedMaterials;
+                    Material[] swapMaterials = new Material[originalMaterials.Length];
+                    for (int m = 0; m < swapMaterials.Length; m++)
+                    {
+                        swapMaterials[m] = highlightMaterial;
+                    }
+
+                    activeHighlights[r] = new HighlightEntry
+                    {
+                        OriginalMaterials = originalMaterials,
+                        RemainingTime = sonarHighlightDuration
+                    };
+                    highlightedRenderers.Add(r);
+                    r.sharedMaterials = swapMaterials;
                 }
                 else
                 {
-                    activeFallbackHighlights[i] = entry;
+                    entry.RemainingTime = sonarHighlightDuration;
+                    activeHighlights[r] = entry;
                 }
             }
         }
 
-        private void ClearAllFallbackHighlights()
+        private void UpdateHighlights(float deltaTime)
         {
-            for (int i = 0; i < activeFallbackHighlights.Count; i++)
+            for (int i = highlightedRenderers.Count - 1; i >= 0; i--)
             {
-                SonarVisualUtility.ClearHighlight(activeFallbackHighlights[i].Renderers);
+                Renderer r = highlightedRenderers[i];
+                if (r == null)
+                {
+                    activeHighlights.Remove(r);
+                    highlightedRenderers.RemoveAt(i);
+                    continue;
+                }
+
+                HighlightEntry entry = activeHighlights[r];
+                entry.RemainingTime -= deltaTime;
+                if (entry.RemainingTime <= 0f)
+                {
+                    r.sharedMaterials = entry.OriginalMaterials;
+                    activeHighlights.Remove(r);
+                    highlightedRenderers.RemoveAt(i);
+                }
+                else
+                {
+                    activeHighlights[r] = entry;
+                }
             }
-            activeFallbackHighlights.Clear();
+        }
+
+        private void ClearAllHighlights()
+        {
+            for (int i = 0; i < highlightedRenderers.Count; i++)
+            {
+                Renderer r = highlightedRenderers[i];
+                if (r != null && activeHighlights.TryGetValue(r, out HighlightEntry entry))
+                {
+                    r.sharedMaterials = entry.OriginalMaterials;
+                }
+            }
+            activeHighlights.Clear();
+            highlightedRenderers.Clear();
+        }
+
+        private static Material CreateHighlightMaterial(Color color)
+        {
+            Shader shader = Shader.Find("Unlit/Color");
+            if (shader == null) shader = Shader.Find("Standard");
+
+            Material mat = new Material(shader);
+            mat.color = color;
+            if (mat.HasProperty("_EmissionColor"))
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", color);
+            }
+            return mat;
         }
 
         private void UpdateSpotLight()
@@ -363,6 +391,7 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (invulnerabilityTimer <= 0f)
             {
                 invulnerabilityTimer = 0f;
+                isBlinkVisible = true;
                 SetHullRenderersVisible(true);
                 return;
             }
@@ -371,7 +400,8 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (blinkTimer >= blinkInterval)
             {
                 blinkTimer = 0f;
-                ToggleHullRenderersVisible();
+                isBlinkVisible = !isBlinkVisible;
+                SetHullRenderersVisible(isBlinkVisible);
             }
         }
 
@@ -380,16 +410,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (hullRenderers == null) return;
             for (int i = 0; i < hullRenderers.Length; i++)
             {
-                if (hullRenderers[i] != null) hullRenderers[i].enabled = visible;
-            }
-        }
-
-        private void ToggleHullRenderersVisible()
-        {
-            if (hullRenderers == null) return;
-            for (int i = 0; i < hullRenderers.Length; i++)
-            {
-                if (hullRenderers[i] != null) hullRenderers[i].enabled = !hullRenderers[i].enabled;
+                Renderer r = hullRenderers[i];
+                if (r == null || (sonarPulseVfx != null && r.gameObject == sonarPulseVfx.gameObject)) continue;
+                r.enabled = visible;
             }
         }
     }

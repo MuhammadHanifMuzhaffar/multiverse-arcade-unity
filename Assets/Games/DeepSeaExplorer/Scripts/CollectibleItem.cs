@@ -13,7 +13,7 @@ namespace Multiverse.Games.DeepSeaExplorer
     /// <summary>
     /// Item yang dapat dikumpulkan kapal selam untuk memulihkan statistik atau menambah skor.
     /// </summary>
-    public class CollectibleItem : MonoBehaviour, ISonarHighlightable
+    public class CollectibleItem : MonoBehaviour
     {
         [Header("Konfigurasi Item")]
         [SerializeField] private CollectibleType itemType = CollectibleType.OxygenTank;
@@ -21,17 +21,14 @@ namespace Multiverse.Games.DeepSeaExplorer
 
         [Header("Visual & Sonar")]
         [SerializeField] private float rotateSpeed = 45f;
-        [SerializeField] private Color sonarHighlightColor = new Color(0.2f, 1f, 0.6f, 1f);
         [SerializeField] private GameObject sonarIndicator;
 
         private DeepSeaExplorerManager manager;
-        private Renderer[] cachedRenderers;
         private float highlightTimer;
 
         private void Awake()
         {
             manager = FindObjectOfType<DeepSeaExplorerManager>();
-            cachedRenderers = GetComponentsInChildren<Renderer>();
             if (sonarIndicator != null) sonarIndicator.SetActive(false);
         }
 
@@ -76,14 +73,12 @@ namespace Multiverse.Games.DeepSeaExplorer
         public void TriggerSonarHighlight(float duration)
         {
             highlightTimer = Mathf.Max(highlightTimer, duration);
-            SonarVisualUtility.ApplyHighlight(cachedRenderers, sonarHighlightColor);
             if (sonarIndicator != null) sonarIndicator.SetActive(true);
         }
 
         private void ClearSonarHighlight()
         {
             highlightTimer = 0f;
-            SonarVisualUtility.ClearHighlight(cachedRenderers);
             if (sonarIndicator != null) sonarIndicator.SetActive(false);
         }
 

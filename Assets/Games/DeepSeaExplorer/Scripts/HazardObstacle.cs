@@ -11,7 +11,7 @@ namespace Multiverse.Games.DeepSeaExplorer
     /// <summary>
     /// Rintangan bawah laut (Coral dan SeaMine) yang mengurangi Hull kapal selam saat tersentuh.
     /// </summary>
-    public class HazardObstacle : MonoBehaviour, ISonarHighlightable
+    public class HazardObstacle : MonoBehaviour
     {
         [Header("Konfigurasi Bahaya")]
         [SerializeField] private HazardType hazardType = HazardType.Coral;
@@ -24,19 +24,16 @@ namespace Multiverse.Games.DeepSeaExplorer
         [SerializeField] private bool randomizeBobPhase = true;
 
         [Header("Visual Sonar")]
-        [SerializeField] private Color sonarHighlightColor = new Color(1f, 0.25f, 0.2f, 1f);
         [SerializeField] private GameObject sonarIndicator;
 
         private Vector3 initialLocalPosition;
         private float bobPhase;
-        private Renderer[] cachedRenderers;
         private float highlightTimer;
 
         private void Awake()
         {
             initialLocalPosition = transform.localPosition;
             bobPhase = randomizeBobPhase ? Random.Range(0f, Mathf.PI * 2f) : 0f;
-            cachedRenderers = GetComponentsInChildren<Renderer>();
             if (sonarIndicator != null) sonarIndicator.SetActive(false);
         }
 
@@ -81,14 +78,12 @@ namespace Multiverse.Games.DeepSeaExplorer
         public void TriggerSonarHighlight(float duration)
         {
             highlightTimer = Mathf.Max(highlightTimer, duration);
-            SonarVisualUtility.ApplyHighlight(cachedRenderers, sonarHighlightColor);
             if (sonarIndicator != null) sonarIndicator.SetActive(true);
         }
 
         private void ClearSonarHighlight()
         {
             highlightTimer = 0f;
-            SonarVisualUtility.ClearHighlight(cachedRenderers);
             if (sonarIndicator != null) sonarIndicator.SetActive(false);
         }
 
