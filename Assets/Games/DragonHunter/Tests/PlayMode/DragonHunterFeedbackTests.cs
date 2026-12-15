@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Multiverse.Hub;
 using UnityEngine.UI;
 
 namespace Multiverse.Games.DragonHunter.Tests
@@ -18,12 +19,17 @@ namespace Multiverse.Games.DragonHunter.Tests
         private DragonHunterVfx vfx;
         private bool hadBest;
         private float savedBest;
+        private bool hadHubBest;
+        private float savedHubBest;
 
         [UnitySetUp]
         public IEnumerator LoadScene()
         {
             hadBest = PlayerPrefs.HasKey(DragonHunterManager.BestTimeKey);
             savedBest = PlayerPrefs.GetFloat(DragonHunterManager.BestTimeKey, 0f);
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            hadHubBest = PlayerPrefs.HasKey(hubKey);
+            savedHubBest = PlayerPrefs.GetFloat(hubKey, 0f);
             AsyncOperation op = SceneManager.LoadSceneAsync("DragonHunter_Main", LoadSceneMode.Single);
             while (!op.isDone) yield return null;
             yield return null;
@@ -44,6 +50,9 @@ namespace Multiverse.Games.DragonHunter.Tests
             AudioListener.pause = false;
             if (hadBest) PlayerPrefs.SetFloat(DragonHunterManager.BestTimeKey, savedBest);
             else PlayerPrefs.DeleteKey(DragonHunterManager.BestTimeKey);
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            if (hadHubBest) PlayerPrefs.SetFloat(hubKey, savedHubBest);
+            else PlayerPrefs.DeleteKey(hubKey);
         }
 
         [Test]

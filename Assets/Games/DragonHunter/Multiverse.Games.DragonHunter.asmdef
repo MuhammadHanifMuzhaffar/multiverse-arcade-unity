@@ -2,7 +2,8 @@
     "name": "Multiverse.Games.DragonHunter",
     "rootNamespace": "Multiverse.Games.DragonHunter",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Multiverse.Hub"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

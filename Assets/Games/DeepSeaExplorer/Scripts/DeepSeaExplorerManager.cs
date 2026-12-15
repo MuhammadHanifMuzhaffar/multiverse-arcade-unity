@@ -1,3 +1,4 @@
+using Multiverse.Hub;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ namespace Multiverse.Games.DeepSeaExplorer
     // [BISA DIUBAH] maxHull, maxOxygen, maxBattery, baseOxygenDepletionRate, depthOxygenPenaltyPer100m, batteryDepletionRate, sonarBatteryCost (mengatur tingkat kesulitan/balancing).
     public class DeepSeaExplorerManager : MonoBehaviour
     {
+        public const string GameFolder = "DeepSeaExplorer";
         private const string BestDepthKey = "DeepSeaExplorer.BestDepth";
         private const string BestScoreKey = "DeepSeaExplorer.BestScore";
 
@@ -112,6 +114,7 @@ namespace Multiverse.Games.DeepSeaExplorer
             lastDisplayedScore = -1;
             cachedBestDepth = BestDepth;
             cachedBestScore = BestScore;
+            if (cachedBestDepth > 0) MultiverseScores.Submit(GameFolder, cachedBestDepth);
             CurrentState = GameState.Ready;
 
             SetPanelActive(readyPanel, true);
@@ -358,6 +361,7 @@ namespace Multiverse.Games.DeepSeaExplorer
                 PlayerPrefs.Save();
                 UpdateBestRecordText();
             }
+            if (cachedBestDepth > 0) MultiverseScores.Submit(GameFolder, cachedBestDepth);
         }
 
         private void UpdateBestRecordText()

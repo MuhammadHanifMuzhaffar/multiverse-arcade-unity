@@ -2,7 +2,8 @@
     "name": "Multiverse.Games.DeepSeaExplorer",
     "rootNamespace": "Multiverse.Games.DeepSeaExplorer",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Multiverse.Hub"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

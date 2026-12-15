@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Multiverse.Hub;
 using UnityEngine.TestTools;
 
 namespace Multiverse.Games.DragonHunter.Tests
@@ -21,12 +22,17 @@ namespace Multiverse.Games.DragonHunter.Tests
         private DragonBoss dragon;
         private bool hadBestTime;
         private float savedBestTime;
+        private bool hadHubBest;
+        private float savedHubBest;
 
         [UnitySetUp]
         public IEnumerator LoadScene()
         {
             hadBestTime = PlayerPrefs.HasKey(DragonHunterManager.BestTimeKey);
             savedBestTime = PlayerPrefs.GetFloat(DragonHunterManager.BestTimeKey, 0f);
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            hadHubBest = PlayerPrefs.HasKey(hubKey);
+            savedHubBest = PlayerPrefs.GetFloat(hubKey, 0f);
 
             AsyncOperation op = SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Single);
             Assert.IsNotNull(op, "Scene harus terdaftar di Build Settings.");
@@ -49,6 +55,9 @@ namespace Multiverse.Games.DragonHunter.Tests
             AudioListener.pause = false;
             if (hadBestTime) PlayerPrefs.SetFloat(DragonHunterManager.BestTimeKey, savedBestTime);
             else PlayerPrefs.DeleteKey(DragonHunterManager.BestTimeKey);
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            if (hadHubBest) PlayerPrefs.SetFloat(hubKey, savedHubBest);
+            else PlayerPrefs.DeleteKey(hubKey);
         }
 
         private void PlaceHunter(Vector3 position)
