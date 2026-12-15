@@ -2,7 +2,8 @@
     "name": "Multiverse.Games.CozyFruitCatcher",
     "rootNamespace": "Multiverse.Games.CozyFruitCatcher",
     "references": [
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Multiverse.Hub"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
