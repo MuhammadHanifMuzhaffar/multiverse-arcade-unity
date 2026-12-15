@@ -2,6 +2,9 @@ using UnityEngine;
 
 namespace Multiverse.Games.DeepSeaExplorer
 {
+    // [ISI] Mengatur atmosfer bawah laut (warna kamera, kabut fog, ambient, dan cahaya directional) secara halus sesuai kedalaman kapal selam.
+    // [INPUT -> OUTPUT] Kedalaman posisi Y submarineTransform -> menginterpolasi Camera.backgroundColor, RenderSettings.fog, ambientIntensity, dan directionalLight.intensity.
+    // [BISA DIUBAH] midZoneDepth, abyssZoneDepth, transitionSpeed, warna zona, fogDensity, dan intensitas cahaya di Inspector.
     public class DepthAtmosphereController : MonoBehaviour
     {
         [Header("Referensi")]
@@ -34,6 +37,9 @@ namespace Multiverse.Games.DeepSeaExplorer
 
         private float startY;
 
+        // [ISI] Mengaktifkan fog eksponensial pada Start() dan mencari kamera/kapal selam jika referensi Inspector kosong.
+        // [INPUT -> OUTPUT] Camera.main & SubmarineController -> menginisialisasi RenderSettings.fog dan menerapkan warna awal zona dangkal.
+        // [BISA DIUBAH] targetCamera dan directionalLight di Inspector.
         private void Awake()
         {
             if (targetCamera == null) targetCamera = Camera.main;
@@ -62,6 +68,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             ApplyAtmosphere(blend);
         }
 
+        // [ISI] Menghitung transisi antar 3 zona kedalaman (dangkal -> tengah -> abisal) lalu me-lerp warna background, kabut, dan cahaya.
+        // [INPUT -> OUTPUT] Kedalaman meter (startY - submarineTransform.position.y) -> memperbarui backgroundColor, fogColor, fogDensity, ambientIntensity, dan intensity.
+        // [BISA DIUBAH] shallow/mid/abyss FogDensity (0.01 -> 0.08) dan AmbientIntensity (1 -> 0.05) untuk mengatur gelapnya laut dalam.
         private void ApplyAtmosphere(float blend)
         {
             float depth = submarineTransform != null

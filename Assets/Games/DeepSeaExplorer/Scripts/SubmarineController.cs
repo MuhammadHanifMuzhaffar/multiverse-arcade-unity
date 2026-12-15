@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace Multiverse.Games.DeepSeaExplorer
 {
-    /// <summary>
-    /// Mengontrol pergerakan 2.5D kapal selam, sonar ping, lampu sorot baterai, dan invulnerability.
-    /// </summary>
+    // [ISI] Mengatur gerak 2.5D kapal selam di bidang X-Y, pemicu awal Diving, Sonar Ping + highlight material, lampu sorot baterai, dan invulnerability.
+    // [INPUT -> OUTPUT] Input WASD/Arrow/Space + tabrakan HazardObstacle -> menggerakkan posisi kapal, memutar SFX Sonar & menukar material target, meredupkan SpotLight, dan mengurangi Hull.
+    // [BISA DIUBAH] moveSpeed, waterDamping, minX/maxX, sonarRadius, sonarHighlightDuration, invulnerabilityDuration, warna highlight, dan intensitas SpotLight.
     public class SubmarineController : MonoBehaviour
     {
         private struct HighlightEntry
@@ -19,7 +19,6 @@ namespace Multiverse.Games.DeepSeaExplorer
         [SerializeField] private Light spotLight;
         [SerializeField] private Transform visualRoot;
         [SerializeField] private ParticleSystem sonarPulseVfx;
-        [SerializeField] private SonarPulse sonarPulsePrefab;
 
         [Header("Pergerakan 2.5D (X-Y)")]
         [SerializeField] private float moveSpeed = 4f;
@@ -66,6 +65,9 @@ namespace Multiverse.Games.DeepSeaExplorer
 
         public bool IsInvulnerable => invulnerabilityTimer > 0f;
 
+        // [ISI] Menyiapkan referensi Manager/SpotLight, daftar seluruh Renderer anak untuk efek kedip, dan membuat 2 material solid Unlit untuk highlight Sonar.
+        // [INPUT -> OUTPUT] Komponen scene & warna highlight di Inspector -> mengisi hullRenderers, hazardHighlightMaterial, dan collectibleHighlightMaterial.
+        // [BISA DIUBAH] hazardHighlightColor (warna bahaya) dan collectibleHighlightColor (warna item) di Inspector.
         private void Awake()
         {
             if (manager == null)
@@ -96,6 +98,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             UpdateSpotLight();
         }
 
+        // [ISI] Loop utama kontrol pemain: memperbarui timer highlight/invulnerability/lampu, memulai state Diving saat tombol gerak ditekan, menggerakkan kapal, dan memicu Sonar (Space).
+        // [INPUT -> OUTPUT] Input.GetAxis / GetKeyDown(Space) + state Manager -> memanggil StartDive(), MoveSubmarine(), dan TriggerSonarPing().
+        // [BISA DIUBAH] KeyCode.Space jika ingin mengganti tombol aktivasi Sonar.
         private void Update()
         {
             if (manager == null) return;
@@ -144,6 +149,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (collectibleHighlightMaterial != null) Destroy(collectibleHighlightMaterial);
         }
 
+        // [ISI] Menerima damage dari rintangan jika tidak sedang invulnerable, mengaktifkan kebal sesaat, serta memicu audio hit.
+        // [INPUT -> OUTPUT] Nilai damage dari HazardObstacle -> memanggil PlayHit(), TakeHullDamage(), dan memulai invulnerabilityTimer.
+        // [BISA DIUBAH] invulnerabilityDuration (durasi kebal dalam detik) dan blinkInterval (kecepatan kedip) di Inspector.
         public bool TryApplyDamage(float damage)
         {
             if (manager == null || manager.CurrentState != GameState.Diving || IsInvulnerable)
@@ -155,7 +163,6 @@ namespace Multiverse.Games.DeepSeaExplorer
             blinkTimer = 0f;
             isBlinkVisible = true;
             DeepSeaAudioManager.Instance?.PlayHit();
-            DeepSeaHudFeedback.Instance?.TriggerDamageVignette();
             manager.TakeHullDamage(damage);
             return true;
         }
@@ -178,6 +185,9 @@ namespace Multiverse.Games.DeepSeaExplorer
                    Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow);
         }
 
+        // [ISI] Menggerakkan kapal selam di sumbu X-Y dengan interpolasi inersia air, membatasi area X/atas, dan memiringkan visualRoot.
+        // [INPUT -> OUTPUT] Vektor input WASD/Arrow + deltaTime -> memperbarui transform.position dan visualRoot.localRotation.
+        // [BISA DIUBAH] moveSpeed (kecepatan maksimal), waterDamping (kelambanan air), minX/maxX (batas kiri-kanan), tiltAngle (sudut miring).
         private void MoveSubmarine(Vector2 input, float deltaTime)
         {
             Vector2 targetVelocity = input * moveSpeed;
@@ -209,6 +219,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             }
         }
 
+        // [ISI] Memutar efek audio/partikel Sonar, mendeteksi HazardObstacle & CollectibleItem di sekitar, lalu menukar seluruh slot materialnya sementara.
+        // [INPUT -> OUTPUT] OverlapSphereNonAlloc di sekitar kapal -> memutar PlaySonar(), efek partikel opsional, dan mengganti sharedMaterials target selama 2.5 detik.
+        // [BISA DIUBAH] sonarRadius (jarak deteksi), sonarHighlightDuration (lama sorotan), sonarLayerMask, dan sonarFallbackTags.
         private void TriggerSonarPing()
         {
             DeepSeaAudioManager.Instance?.PlaySonar();
@@ -216,16 +229,6 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (sonarPulseVfx != null)
             {
                 sonarPulseVfx.Play();
-            }
-
-            if (sonarPulsePrefab != null)
-            {
-                SonarPulse pulse = Instantiate(sonarPulsePrefab, transform.position, Quaternion.identity);
-                pulse.Play(sonarRadius);
-            }
-            else
-            {
-                SonarPulse.Spawn(transform.position, sonarRadius);
             }
 
             int hitCount = Physics.OverlapSphereNonAlloc(transform.position, sonarRadius, sonarHits, sonarLayerMask);
@@ -276,6 +279,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             return false;
         }
 
+        // [ISI] Menyimpan array sharedMaterials asli setiap Renderer lalu mengganti seluruh slot materialnya, serta mengembalikannya saat durasi habis.
+        // [INPUT -> OUTPUT] GameObject target + highlightMaterial + deltaTime -> menukar/memulihkan Renderer.sharedMaterials dan membersihkan material buatan di OnDestroy.
+        // [BISA DIUBAH] Shader di CreateHighlightMaterial (Unlit/Color atau Standard) jika ingin tampilan highlight berbeda.
         private void HighlightObject(GameObject target, Material highlightMaterial)
         {
             if (target == null || highlightMaterial == null) return;
@@ -367,6 +373,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             return mat;
         }
 
+        // [ISI] Menghubungkan intensitas dan jangkauan Spot Light kapal selam dengan rasio baterai tersisa.
+        // [INPUT -> OUTPUT] manager.CurrentBattery & BatteryRatio -> mengatur spotLight.intensity dan spotLight.range (sangat redup jika baterai 0).
+        // [BISA DIUBAH] minPoweredIntensity, minPoweredRange, emptyBatteryIntensity, dan emptyBatteryRange di Inspector.
         private void UpdateSpotLight()
         {
             if (spotLight == null || manager == null) return;
@@ -383,6 +392,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             spotLight.range = Mathf.Lerp(minPoweredRange, fullLightRange, ratio);
         }
 
+        // [ISI] Mengatur hitung mundur invulnerability dan mengedipkan seluruh mesh anak kapal selam secara serempak selama masa kebal.
+        // [INPUT -> OUTPUT] invulnerabilityTimer & deltaTime -> mengaktifkan/menonaktifkan Renderer.enabled pada hullRenderers lalu memastikannya tampil kembali saat selesai.
+        // [BISA DIUBAH] blinkInterval dan invulnerabilityDuration di Inspector.
         private void UpdateInvulnerability(float deltaTime)
         {
             if (invulnerabilityTimer <= 0f) return;

@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace Multiverse.Games.DeepSeaExplorer
 {
-    /// <summary>
-    /// Mengelola spawn chunk level secara vertikal dengan Object Pooling sederhana untuk gameplay endless.
-    /// </summary>
+    // [ISI] Sistem spawn chunk level vertikal secara endless di bawah kapal selam menggunakan Object Pooling sederhana.
+    // [INPUT -> OUTPUT] Posisi Y submarineTransform -> mengambil/menginstansiasi chunk di bawah kapal dan mendaur ulang chunk yang jauh di atas kapal.
+    // [BISA DIUBAH] chunkPrefabs, chunkHeight, firstChunkOffsetY, spawnAheadDistance, recycleAboveDistance, dan initialPoolPerPrefab di Inspector.
     public class LevelChunkSpawner : MonoBehaviour
     {
         private sealed class PooledChunk
@@ -56,6 +56,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             }
         }
 
+        // [ISI] Membuat pool awal di Start() dan terus mendaur ulang chunk terlewat serta memunculkan chunk baru di Update().
+        // [INPUT -> OUTPUT] chunkPrefabs & posisi Y kapal selam -> mengisi antrean pool lalu memicu RecyclePassedChunks() dan SpawnNeededChunks().
+        // [BISA DIUBAH] initialPoolPerPrefab (jumlah cadangan awal per prefab) di Inspector.
         private void Start()
         {
             if (submarineTransform == null || chunkPrefabs == null || chunkPrefabs.Length == 0)
@@ -110,6 +113,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             };
         }
 
+        // [ISI] Memilih prefab chunk secara acak tanpa pengulangan berurutan, mengaktifkan ulang seluruh item/bahaya di dalamnya, dan menaruhnya di nextSpawnY.
+        // [INPUT -> OUTPUT] submarineTransform.position.y & spawnAheadDistance -> memposisikan chunk aktif berderet ke bawah dan mengurangi nextSpawnY sebesar chunkHeight.
+        // [BISA DIUBAH] chunkHeight (harus sama dengan tinggi prefab), spawnAheadDistance, dan recycleAboveDistance di Inspector.
         private void SpawnNeededChunks()
         {
             float spawnThresholdY = submarineTransform.position.y - spawnAheadDistance;

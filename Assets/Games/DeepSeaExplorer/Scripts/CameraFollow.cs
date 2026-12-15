@@ -2,9 +2,9 @@ using UnityEngine;
 
 namespace Multiverse.Games.DeepSeaExplorer
 {
-    /// <summary>
-    /// Menggerakkan kamera mengikuti target kapal selam secara halus pada bidang X-Y dengan batas horizontal.
-    /// </summary>
+    // [ISI] Menggerakkan kamera mengikuti posisi target kapal selam secara halus pada bidang X-Y dengan tetap menjaga jarak Z kamera.
+    // [INPUT -> OUTPUT] Posisi Transform target -> memperbarui transform.position kamera melalui Vector3.SmoothDamp di LateUpdate.
+    // [BISA DIUBAH] offset, smoothTime (kelambatan kamera), followX, minX, dan maxX di Inspector.
     public class CameraFollow : MonoBehaviour
     {
         [SerializeField] private Transform target;
@@ -19,6 +19,9 @@ namespace Multiverse.Games.DeepSeaExplorer
         private float fixedZ;
         private Vector3 velocity;
 
+        // [ISI] Menyimpan posisi Z awal kamera dan mencari SubmarineController otomatis jika target kosong.
+        // [INPUT -> OUTPUT] transform.position.z & SubmarineController di scene -> mengisi fixedZ dan target.
+        // [BISA DIUBAH] Target Transform dapat langsung di-assign di Inspector.
         private void Awake()
         {
             fixedZ = transform.position.z;
@@ -30,6 +33,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             }
         }
 
+        // [ISI] Menghitung posisi tujuan kamera setelah pergerakan frame selesai lalu menginterpolasinya secara halus.
+        // [INPUT -> OUTPUT] target.position + offset -> menggeser posisi X-Y kamera dengan batas minX/maxX sambil mempertahankan fixedZ.
+        // [BISA DIUBAH] smoothTime (makin besar makin lambat mengejar) dan minX/maxX di Inspector.
         private void LateUpdate()
         {
             if (target == null) return;

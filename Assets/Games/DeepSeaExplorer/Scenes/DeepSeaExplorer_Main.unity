@@ -705,7 +705,6 @@ GameObject:
   - component: {fileID: 548152579}
   - component: {fileID: 548152578}
   - component: {fileID: 548152577}
-  - component: {fileID: 548152576}
   m_Layer: 0
   m_Name: OceanBackground
   m_TagString: Untagged
@@ -713,26 +712,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &548152576
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 548152575}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e6d6733a26c825f42a46c7a6c62420a3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  manager: {fileID: 0}
-  submarineTransform: {fileID: 0}
-  targetRenderer: {fileID: 0}
-  depthScrollFactor: 0.03
-  driftScrollSpeed: 0.02
-  maxAbyssDepth: 250
-  shallowTint: {r: 0.2, g: 0.55, b: 0.78, a: 1}
-  abyssTint: {r: 0.015, g: 0.03, b: 0.06, a: 1}
 --- !u!23 &548152577
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1186,11 +1165,11 @@ RectTransform:
   - {fileID: 1257303272}
   m_Father: {fileID: 1562104305}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -773, y: -687.4}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 1.0000182, y: -162.40005}
   m_SizeDelta: {x: 300, y: 72}
-  m_Pivot: {x: 1, y: 1}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &966366077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2277,7 +2256,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1222151552}
   - component: {fileID: 1222151551}
-  - component: {fileID: 1222151553}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -2331,21 +2309,6 @@ Transform:
   - {fileID: 1524015182}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1222151553
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1222151550}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e58be9f29ae051540a793d3752793c34, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  targetCanvas: {fileID: 1200531530}
-  vignetteDuration: 0.35
-  maxVignetteAlpha: 0.7
 --- !u!1 &1257303271
 GameObject:
   m_ObjectHideFlags: 0
@@ -2725,11 +2688,11 @@ RectTransform:
   - {fileID: 2007477729}
   m_Father: {fileID: 1713134993}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -775, y: -692}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 3, y: -158}
   m_SizeDelta: {x: 300, y: 72}
-  m_Pivot: {x: 1, y: 1}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1361207878
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3229,7 +3192,7 @@ GameObject:
   - component: {fileID: 1602047912}
   m_Layer: 0
   m_Name: Submarine
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -3250,7 +3213,6 @@ MonoBehaviour:
   spotLight: {fileID: 1497076401}
   visualRoot: {fileID: 0}
   sonarPulseVfx: {fileID: 0}
-  sonarPulsePrefab: {fileID: 0}
   moveSpeed: 4
   waterDamping: 3
   useMovementBounds: 1

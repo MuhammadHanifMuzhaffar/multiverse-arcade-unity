@@ -10,9 +10,9 @@ namespace Multiverse.Games.DeepSeaExplorer
         Treasure
     }
 
-    /// <summary>
-    /// Item yang dapat dikumpulkan kapal selam untuk memulihkan statistik atau menambah skor.
-    /// </summary>
+    // [ISI] Komponen item koleksi bawah laut (O2, Baterai, RepairKit, Treasure) yang memulihkan statistik atau menambah skor saat diambil.
+    // [INPUT -> OUTPUT] Trigger tabrakan dengan kapal selam -> memanggil fungsi pemulihan/skor di Manager, PlayCollect(), dan menonaktifkan item untuk pooling.
+    // [BISA DIUBAH] itemType, amountOverride (jika >= 0 menimpa nilai default), dan rotateSpeed di Inspector.
     public class CollectibleItem : MonoBehaviour
     {
         [Header("Konfigurasi Item")]
@@ -32,6 +32,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (sonarIndicator != null) sonarIndicator.SetActive(false);
         }
 
+        // [ISI] Memutar rotasi item tiap frame dan mematikan indikator opsional Sonar saat durasi sorotan habis.
+        // [INPUT -> OUTPUT] Time.deltaTime -> memutar transform item dan mereset sonarIndicator saat highlightTimer <= 0.
+        // [BISA DIUBAH] rotateSpeed (kecepatan putar dalam derajat/detik) di Inspector.
         private void Update()
         {
             if (rotateSpeed != 0f)
@@ -54,6 +57,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             ClearSonarHighlight();
         }
 
+        // [ISI] Mendeteksi sentuhan kapal selam pada collider trigger item lalu memberikan efeknya ke Manager.
+        // [INPUT -> OUTPUT] Collider pemain saat state Diving -> memanggil ApplyEffect(), PlayCollect(), dan SetActive(false) agar siap didaur ulang spawner.
+        // [BISA DIUBAH] Nilai default efek di GetValue() (+30 O2, +25 Battery, +25 Hull, +100 Treasure) atau lewat amountOverride di Inspector.
         private void OnTriggerEnter(Collider other)
         {
             if (!IsPlayerCollider(other)) return;

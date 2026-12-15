@@ -8,9 +8,9 @@ namespace Multiverse.Games.DeepSeaExplorer
         SeaMine
     }
 
-    /// <summary>
-    /// Rintangan bawah laut (Coral dan SeaMine) yang mengurangi Hull kapal selam saat tersentuh.
-    /// </summary>
+    // [ISI] Komponen rintangan laut (Coral dan SeaMine) yang memberi damage ke Hull kapal selam serta menggerakkan ranjau naik-turun.
+    // [INPUT -> OUTPUT] Tabrakan Trigger/Collision dengan kapal selam -> memanggil TryApplyDamage() dan menonaktifkan SeaMine jika meledak.
+    // [BISA DIUBAH] hazardType, damageOverride, deactivateMineOnHit, bobAmplitude, dan bobFrequency di Inspector.
     public class HazardObstacle : MonoBehaviour
     {
         [Header("Konfigurasi Bahaya")]
@@ -42,6 +42,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             transform.localPosition = initialLocalPosition;
         }
 
+        // [ISI] Menggerakkan SeaMine bergoyang naik-turun menggunakan gelombang sinus dan mengatur timer indikator Sonar opsional.
+        // [INPUT -> OUTPUT] Time.time & bobPhase -> mengubah transform.localPosition pada sumbu Y khusus untuk tipe SeaMine.
+        // [BISA DIUBAH] bobAmplitude (jarak ayunan), bobFrequency (kecepatan ayunan), dan randomizeBobPhase di Inspector.
         private void Update()
         {
             if (hazardType == HazardType.SeaMine && bobAmplitude > 0f && bobFrequency > 0f)
@@ -87,6 +90,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             if (sonarIndicator != null) sonarIndicator.SetActive(false);
         }
 
+        // [ISI] Menangani benturan Trigger maupun Physics Collision dengan kapal selam dan menyalurkan damage sesuai tipe rintangan.
+        // [INPUT -> OUTPUT] Collider pemain -> memanggil SubmarineController.TryApplyDamage() (atau TakeHullDamage fallback) dan menonaktifkan SeaMine jika deactivateMineOnHit aktif.
+        // [BISA DIUBAH] Nilai damage default di GetDamage() (-15 Coral, -40 SeaMine) atau via damageOverride di Inspector.
         private void HandleCollision(Collider other)
         {
             if (other == null) return;

@@ -12,10 +12,9 @@ namespace Multiverse.Games.DeepSeaExplorer
         Failed
     }
 
-    /// <summary>
-    /// Game Manager untuk Deep Sea Explorer.
-    /// Mengelola state game, statistik Hull/Oxygen/Battery, kedalaman, skor, pause, dan rekor PlayerPrefs.
-    /// </summary>
+    // [ISI] Pengendali utama alur game, state (Ready/Diving/Paused/Failed), statistik kapal, skor, dan rekor PlayerPrefs.
+    // [INPUT -> OUTPUT] Input keyboard (Esc/Enter/R) + posisi Y kapal + panggilan item/rintangan -> mengupdate UI Slider/Text, panel state, Time.timeScale, dan PlayerPrefs.
+    // [BISA DIUBAH] maxHull, maxOxygen, maxBattery, baseOxygenDepletionRate, depthOxygenPenaltyPer100m, batteryDepletionRate, sonarBatteryCost (mengatur tingkat kesulitan/balancing).
     public class DeepSeaExplorerManager : MonoBehaviour
     {
         private const string BestDepthKey = "DeepSeaExplorer.BestDepth";
@@ -93,6 +92,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             }
         }
 
+        // [ISI] Inisialisasi awal seluruh statistik kapal, posisi startY, status UI, dan pembacaan rekor lama saat scene dimulai.
+        // [INPUT -> OUTPUT] Nilai Inspector & PlayerPrefs -> mengatur state awal Ready, mengisi slider/teks HUD, serta menyembunyikan panel Pause/Failed.
+        // [BISA DIUBAH] maxHull, maxOxygen, maxBattery di Inspector (mengubah kapasitas awal masing-masing bar).
         private void Start()
         {
             ResetTimeAndAudio();
@@ -121,6 +123,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             UpdateBestRecordText();
         }
 
+        // [ISI] Loop per-frame untuk kontrol Pause (Esc), Restart saat gagal (Enter/R), serta pembaruan kedalaman dan konsumsi vital saat Diving.
+        // [INPUT -> OUTPUT] Keyboard Esc/Enter/R + posisi kapal -> memanggil Pause/Resume/Restart atau menguras O2/Baterai dan memicu Failed jika O2 habis.
+        // [BISA DIUBAH] Tombol KeyCode di kondisi if jika ingin mengganti shortcut Pause/Restart.
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -164,6 +169,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             ResetTimeAndAudio();
         }
 
+        // [ISI] Mengelola transisi state game: mulai menyelam, jeda (Pause), lanjut (Resume), dan muat ulang scene (Restart).
+        // [INPUT -> OUTPUT] Panggilan dari SubmarineController / tombol UI / keyboard -> mengubah CurrentState, Time.timeScale, AudioListener.pause, dan visibilitas panel UI.
+        // [BISA DIUBAH] Panel UI yang dihubungkan di Inspector (readyPanel, pausePanel).
         public void StartDive()
         {
             if (CurrentState != GameState.Ready) return;
@@ -197,6 +205,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+        // [ISI] API publik untuk interaksi kapal selam: pemakaian baterai Sonar, penambahan item (O2/Baterai/Hull/Skor), dan pengurangan Hull saat tabrakan.
+        // [INPUT -> OUTPUT] Panggilan dari SubmarineController/CollectibleItem/HazardObstacle -> mengubah nilai statistik, UI bar/skor, atau memicu Failed saat Hull <= 0.
+        // [BISA DIUBAH] sonarBatteryCost (biaya baterai per ping Sonar) di Inspector.
         public bool TryUseSonar()
         {
             if (CurrentState != GameState.Diving || currentBattery < sonarBatteryCost) return false;
@@ -254,6 +265,9 @@ namespace Multiverse.Games.DeepSeaExplorer
 
         public void HitObstacle(float damage) => TakeHullDamage(damage);
 
+        // [ISI] Menghitung kedalaman meter dari posisi Y kapal dan mengurangi O2 serta Baterai tiap detik sesuai kedalaman.
+        // [INPUT -> OUTPUT] submarineTransform.position.y & Time.deltaTime -> memperbarui depthMeters, maxDepth, currentOxygen, dan currentBattery.
+        // [BISA DIUBAH] baseOxygenDepletionRate (laju O2 dasar), depthOxygenPenaltyPer100m (penalti tekanan per 100m), batteryDepletionRate (laju baterai).
         private void UpdateDepth()
         {
             if (submarineTransform == null) return;
@@ -273,6 +287,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             currentBattery = Mathf.Max(0f, currentBattery - batteryDepletionRate * deltaTime);
         }
 
+        // [ISI] Memperbarui slider vital serta mengoptimasi update teks kedalaman/skor hanya ketika nilai bulatnya berubah.
+        // [INPUT -> OUTPUT] Nilai currentHull/Oxygen/Battery, depthMeters, CurrentScore -> mengisi value Slider dan Text HUD tanpa alokasi string tiap frame.
+        // [BISA DIUBAH] Format string tampilan pada depthText.text dan scoreText.text.
         private void UpdateVitalsUI()
         {
             if (hullSlider != null) hullSlider.value = HullRatio;
@@ -297,6 +314,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             }
         }
 
+        // [ISI] Mengakhiri misi saat O2/Hull habis, menyimpan rekor kedalaman & skor baru ke PlayerPrefs, dan menampilkan panel Game Over.
+        // [INPUT -> OUTPUT] Kondisi gagal + maxDepth/CurrentScore -> memutar audio Game Over, menulis PlayerPrefs.Save(), serta menampilkan emergencyPanel & bestRecordText.
+        // [BISA DIUBAH] Format string bestRecordText.text atau pesan failureReasonText.
         private void TriggerMissionFailed(string reason)
         {
             if (CurrentState == GameState.Failed) return;

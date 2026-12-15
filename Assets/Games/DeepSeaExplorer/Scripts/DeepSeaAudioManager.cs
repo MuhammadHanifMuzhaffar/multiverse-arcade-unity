@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Multiverse.Games.DeepSeaExplorer
 {
+    // [ISI] Manajer audio singleton dengan 2 AudioSource (ambient loop & SFX one-shot) serta generator AudioClip prosedural otomatis.
+    // [INPUT -> OUTPUT] Panggilan PlaySonar/PlayCollect/PlayHit/PlayGameOver -> memutar clip SFX/ambient (buatan prosedural jika slot Inspector kosong).
+    // [BISA DIUBAH] Slot AudioClip kustom, ambientVolume, dan sfxVolume di Inspector.
     public class DeepSeaAudioManager : MonoBehaviour
     {
         private const int SampleRate = 44100;
@@ -27,6 +30,9 @@ namespace Multiverse.Games.DeepSeaExplorer
 
         private readonly List<AudioClip> proceduralClips = new List<AudioClip>();
 
+        // [ISI] Menyiapkan singleton scene, memastikan kedua AudioSource tersedia, serta membuat AudioClip prosedural untuk slot yang masih kosong.
+        // [INPUT -> OUTPUT] Referensi AudioSource/AudioClip di Inspector -> memutar ambientClip secara loop di Start() dan siap menerima panggilan SFX.
+        // [BISA DIUBAH] ambientVolume dan sfxVolume di Inspector; frekuensi/durasi di method Create*Clip().
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -68,6 +74,9 @@ namespace Multiverse.Games.DeepSeaExplorer
             proceduralClips.Clear();
         }
 
+        // [ISI] API publik pemutar SFX gameplay dan pembuat gelombang suara prosedural (ambient, sonar, collect, hit, gameOver).
+        // [INPUT -> OUTPUT] Trigger dari SubmarineController/CollectibleItem/HazardObstacle/Manager -> memanggil sfxSource.PlayOneShot().
+        // [BISA DIUBAH] Parameter durasi dan frekuensi (Hz) pada tiap fungsi Create*Clip() untuk mengubah karakter suara.
         public void PlaySonar() => PlayOneShot(sonarClip);
         public void PlayCollect() => PlayOneShot(collectClip);
         public void PlayHit() => PlayOneShot(hitClip);
