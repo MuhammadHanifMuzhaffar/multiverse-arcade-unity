@@ -18,6 +18,8 @@ namespace Multiverse.Games.DragonHunter.Tests
         private int frameRateBefore;
         private bool hadBest;
         private float savedBest;
+        private bool hadHubBest;
+        private float savedHubBest;
 
         [SetUp]
         public void Remember()
@@ -25,6 +27,9 @@ namespace Multiverse.Games.DragonHunter.Tests
             frameRateBefore = Application.targetFrameRate;
             hadBest = PlayerPrefs.HasKey(DragonHunterManager.BestTimeKey);
             savedBest = PlayerPrefs.GetFloat(DragonHunterManager.BestTimeKey, 0f);
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            hadHubBest = PlayerPrefs.HasKey(hubKey);
+            savedHubBest = PlayerPrefs.GetFloat(hubKey, 0f);
         }
 
         [TearDown]
@@ -35,6 +40,9 @@ namespace Multiverse.Games.DragonHunter.Tests
             AudioListener.volume = 1f;
             if (hadBest) PlayerPrefs.SetFloat(DragonHunterManager.BestTimeKey, savedBest);
             else PlayerPrefs.DeleteKey(DragonHunterManager.BestTimeKey);
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            if (hadHubBest) PlayerPrefs.SetFloat(hubKey, savedHubBest);
+            else PlayerPrefs.DeleteKey(hubKey);
         }
 
         private static IEnumerator WaitForScene(string name, float timeout = 10f)

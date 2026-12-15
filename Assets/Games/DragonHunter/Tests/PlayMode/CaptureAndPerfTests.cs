@@ -6,6 +6,7 @@ using NUnit.Framework;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Multiverse.Hub;
 using UnityEngine.TestTools;
 
 namespace Multiverse.Games.DragonHunter.Tests
@@ -23,6 +24,16 @@ namespace Multiverse.Games.DragonHunter.Tests
         private HunterCombat combat;
         private DragonBoss dragon;
         private Camera cam;
+        private bool hadHubBest;
+        private float savedHubBest;
+
+        [SetUp]
+        public void RememberHub()
+        {
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            hadHubBest = PlayerPrefs.HasKey(hubKey);
+            savedHubBest = PlayerPrefs.GetFloat(hubKey, 0f);
+        }
 
         private IEnumerator Load()
         {
@@ -43,6 +54,9 @@ namespace Multiverse.Games.DragonHunter.Tests
             Time.timeScale = 1f;
             AudioListener.pause = false;
             PlayerPrefs.DeleteKey(DragonHunterManager.BestTimeKey);
+            string hubKey = MultiverseScores.KeyFor(DragonHunterManager.GameFolder);
+            if (hadHubBest) PlayerPrefs.SetFloat(hubKey, savedHubBest);
+            else PlayerPrefs.DeleteKey(hubKey);
         }
 
         private void PlaceHunter(Vector3 pos)

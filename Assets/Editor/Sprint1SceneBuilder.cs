@@ -22,7 +22,7 @@ namespace Multiverse.EditorTools
     {
         private const string HubFolder = "Assets/Hub";
         private const string HubTexturesFolder = HubFolder + "/Textures";
-        private const string AlpineHubThumbPath = HubTexturesFolder + "/T_HubThumb_AlpineProvingGround.png";
+        private const string HubThumbPrefix = HubTexturesFolder + "/T_HubThumb_";
 
         private static Font font;
 
@@ -95,7 +95,6 @@ namespace Multiverse.EditorTools
                 hub.LoadAlpineProvingGround, hub.LoadDragonHunter, hub.LoadCozyFruitCatcher, hub.LoadDeepSeaExplorer, hub.LoadSkyGlider
             };
 
-            Sprite alpineThumbSprite = LoadOrConfigureHubSprite(AlpineHubThumbPath);
 
             GameObject firstCard = null;
             float cardWidth = 324f;
@@ -121,13 +120,14 @@ namespace Multiverse.EditorTools
                 thumbFrame.raycastTarget = false;
                 AddRectBorder(thumbFrame.transform, border, 1f);
 
+                Sprite thumbSprite = LoadOrConfigureHubSprite(HubThumbPrefix + folders[i] + ".png");
                 Image thumbImg = MakeImage(thumbFrame.transform, "Thumb",
-                    (i == 0 && alpineThumbSprite != null) ? Color.white : Hex(thumbs[i]),
+                    thumbSprite != null ? Color.white : Hex(thumbs[i]),
                     new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(288f, 162f));
                 thumbImg.raycastTarget = false;
-                if (i == 0 && alpineThumbSprite != null)
+                if (thumbSprite != null)
                 {
-                    thumbImg.sprite = alpineThumbSprite;
+                    thumbImg.sprite = thumbSprite;
                     thumbImg.preserveAspect = false;
                 }
 
@@ -145,7 +145,7 @@ namespace Multiverse.EditorTools
                 recordPill.raycastTarget = false;
                 AddRectBorder(recordPill.transform, border, 1f);
 
-                Text record = MakeText(recordPill.transform, "Record", "", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(cardWidth - 52f, 40f), 23, accent, TextAnchor.MiddleCenter);
+                Text record = MakeText(recordPill.transform, "Record", "Belum ada rekor", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(cardWidth - 52f, 40f), 23, accent, TextAnchor.MiddleCenter);
                 record.fontStyle = FontStyle.Bold;
                 HubRecordLabel label = record.gameObject.AddComponent<HubRecordLabel>();
                 SetString(label, "gameFolder", folders[i]);

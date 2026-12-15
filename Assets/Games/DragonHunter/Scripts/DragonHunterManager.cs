@@ -1,3 +1,4 @@
+using Multiverse.Hub;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -15,6 +16,7 @@ namespace Multiverse.Games.DragonHunter
         public enum BattlePhase { Fighting, Paused, Victory, Defeat }
 
         /// <summary>Key PlayerPrefs wajib ber-prefix nama game (konvensi README).</summary>
+        public const string GameFolder = "DragonHunter";
         public const string BestTimeKey = "DragonHunter.BestClearTime";
 
         [Header("Referensi Gameplay")]
@@ -93,6 +95,9 @@ namespace Multiverse.Games.DragonHunter
             if (combat != null) combat.HitLanded += HandleHitLanded;
 
             if (hud != null) hud.Bind(this, hunter, dragon, cameraRig);
+
+            float existingBest = BestClearTime;
+            if (existingBest > 0f) MultiverseScores.Submit(GameFolder, existingBest, higherIsBetter: false);
 
             SetPanel(pausePanel, false);
             SetPanel(victoryPanel, false);
@@ -185,6 +190,7 @@ namespace Multiverse.Games.DragonHunter
                 PlayerPrefs.SetFloat(BestTimeKey, ElapsedTime);
                 PlayerPrefs.Save();
             }
+            if (ElapsedTime > 0f) MultiverseScores.Submit(GameFolder, ElapsedTime, higherIsBetter: false);
 
             if (hud != null) hud.ShowMessage("QUEST CLEAR!", resultPanelDelay);
             resultShowTime = Time.unscaledTime + resultPanelDelay;
